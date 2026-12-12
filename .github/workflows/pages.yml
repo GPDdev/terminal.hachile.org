@@ -28,7 +28,6 @@ jobs:
         with:
           python-version: '3.12'
       - uses: actions/cache/restore@v4
-        if: github.event_name != 'push'
         with:
           path: public/data
           key: terminal-index-v1-${{ github.run_id }}
