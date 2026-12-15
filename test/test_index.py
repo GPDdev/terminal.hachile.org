@@ -1,10 +1,22 @@
 import unittest
+from unittest.mock import patch
 
-from scripts.index_sites import candidate, html_doc
+from scripts.index_sites import candidate, html_doc, registry
 from scripts.visibility import clean_doc
 
 
 class PublicIndexTests(unittest.TestCase):
+    def test_folded_directory_never_restores_old_mounts(self):
+        cards = "".join(f'<a class="site-link" href="https://{key}.hachile.org/">'
+                        f'<span class="site-name">{key}</span><span class="site-description">Info</span></a>'
+                        for key in ("blog", "home", "cloudsdale"))
+        page = f'<div id="directory">{cards}<div hidden data-cloudsdale>' \
+               '<a class="site-link" href="https://sky.hachile.org/"><span class="site-name">Sky</span></a></div></div>'
+        with patch("scripts.index_sites.get", return_value=("", None, page)):
+            ids = {site["id"] for site in registry([])}
+        self.assertTrue({"blog", "home"} <= ids)
+        self.assertFalse(ids & {"sky", "cloudsdale"})
+
     def test_personal_links_and_social_cards(self):
         html = """<a href="https://sky.hachile.org/">Old identity</a>
             <a href="https://gallery.hachile.org/">Art</a>
@@ -14,6 +26,11 @@ class PublicIndexTests(unittest.TestCase):
         self.assertEqual(doc["text"], "Developer")
         self.assertEqual(found, ["https://x.com/GPDdev"])
         self.assertEqual(html_doc("https://old.hachile.org/skyblue/", html), (None, []))
+        self.assertEqual(html_doc("https://cloudsdale.hachile.org/groups/", html), (None, []))
+        doc, found = html_doc("https://site.hachile.org/", """<p>Directory</p>
+            <a href="https://cloudsdale.hachile.org/sites/">Folded sites</a>
+            <div hidden data-cloudsdale><span>Archived titles</span></div>""")
+        self.assertEqual((doc["text"], found), ("Directory", []))
 
     def test_restored_index_and_dev_exception(self):
         doc = dict(title="Projects", url="https://dev.hachile.org/", path="index.txt",

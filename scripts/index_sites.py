@@ -106,7 +106,8 @@ def registry(previous):
         for item in page.select("#directory a.site-link[href]"):
             url = item["href"]
             ident = site_id(url)
-            if not ident or urlsplit(url).path not in ("", "/"):
+            # Folded directory entries are only links and have no description.
+            if not ident or ident in HIDDEN or urlsplit(url).path not in ("", "/"):
                 continue
             title = item.select_one(".site-name")
             for arrow in title.select("[aria-hidden]"):
@@ -213,7 +214,7 @@ def html_doc(url, html):
         tex = formula.select_one('annotation[encoding="application/x-tex"]')
         if tex:
             formula.replace_with(" " + tex.get_text() + " ")
-    for tag in page.select("script, style, template, svg, [aria-hidden=true]"):
+    for tag in page.select("script, style, template, svg, [aria-hidden=true], [data-cloudsdale]"):
         tag.decompose()
     body = page.body or page
     # Blog article bodies retain source text while excluding the repeated sidebar.

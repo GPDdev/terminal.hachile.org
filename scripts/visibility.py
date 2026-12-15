@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-HIDDEN = frozenset({"sky", "skyblue", "gallery", "bronymap", "cloud", "pony", "ponylonia", "furpony"})
+HIDDEN = frozenset({"sky", "skyblue", "gallery", "bronymap", "cloud", "cloudsdale", "pony", "ponylonia", "furpony"})
 HIDDEN_HOSTS = {f"{name}.hachile.org" for name in HIDDEN}
 PROFILE = re.compile(
     r"小[马馬]|[马馬]圈|天[马馬]|[马馬]迷|[机機]器[马馬]|云中城|雲中城|天蓝晨风|天藍晨風|"

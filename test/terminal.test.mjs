@@ -27,7 +27,7 @@ test('every published mount has valid relative paths, provenance and navigable s
   assert.equal(new Set(catalog.sites.map(s=>s.id)).size,catalog.sites.length);
   for (const id of ['portal','site','blog','home','research','dev','news','terminal','ghc']) assert.ok(catalog.sites.some(s=>s.id===id));
   for (const site of catalog.sites) {
-    assert.ok(!['sky','cloud','pony','ponylonia','furpony','gallery','bronymap'].includes(site.id));
+    assert.ok(!['sky','cloud','cloudsdale','pony','ponylonia','furpony','gallery','bronymap'].includes(site.id));
     assert.match(site.id,/^[a-z0-9-]+$/);
     const docs=await read(site.id);
     assert.equal(docs.length,site.count,site.id);
@@ -35,7 +35,7 @@ test('every published mount has valid relative paths, provenance and navigable s
     if (site.state==='ready') assert.ok(docs.some(p=>p.path==='index.txt'),site.id);
     for (const doc of docs) {
       const data = JSON.stringify(doc);
-      assert.doesNotMatch(data, /skyblue|pegasus|R6hDRQgZ|5331523714|(?:sky|cloud|gallery|pony|furpony|ponylonia)\.hachile\.org/i, site.id);
+      assert.doesNotMatch(data, /skyblue|pegasus|R6hDRQgZ|5331523714|(?:sky|cloud|cloudsdale|gallery|pony|furpony|ponylonia)\.hachile\.org/i, site.id);
       if (site.id !== 'dev') assert.doesNotMatch(data, /brony\s*map/i, site.id);
       assert.ok(doc.title && typeof doc.text==='string');
       assert.ok(doc.path.split('/').every(s=>s && s!=='.' && s!=='..'));
