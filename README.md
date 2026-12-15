@@ -20,7 +20,7 @@ cd /sites
 cat research/projects/lithium-dendrite
 search 世界模型
 grep -rin 机器人 /sites/research | head -n 8
-links gallery
+links dev/projects/bronymap
 open news
 ```
 
@@ -52,10 +52,12 @@ node --test
 
 ## 内容索引
 
+终端只展示选定的公开内容。抓取时和恢复部署缓存后都会执行 `scripts/visibility.py` 中的筛选规则，统一处理目录、正文、链接与搜索结果。开发项目可从 `dev/projects` 浏览。
+
 `scripts/index_sites.py` 从 Hachile 站点目录、页面间的公开链接、站点声明的 sitemap 和 `scripts/sources.json` 的补充入口发现内容。每站对应一个 JSON 文件，进入站点时才下载。跨站全文搜索会加载所有站点的索引。
 
 - 页面正文和项目条目可以直接阅读。国豪野史的专题和事件保留原站路由，博客文章保留原文，期刊保留各语言版本。
-- Gallery 的图注和原图、日报长图、网页内的音视频及外部资料可通过 `links` 或 `open` 访问。媒体保留在原站。
+- 日报长图、网页内的音视频及外部资料可通过 `links` 或 `open` 访问。媒体保留在原站。
 - 账号验证、地图交互和讨论区发言由原站处理。索引读取公开编辑内容，跳过账户接口和用户提交记录。
 - 各站的 `README.md` 记录来源及状态。临时连接故障可沿用已有快照。仅提供入口或没有可读快照的站点会标明状态。
 - `public/data/catalog.json` 描述挂载点、索引时间和状态。`public/data/<站点>.json` 中的每条文档包含虚拟路径、标题、来源网址、正文和链接。

@@ -7,10 +7,9 @@
     {"id":"terminal","name":"Hachile Terminal","url":"https://terminal.hachile.org/","description":"用命令浏览 Hachile 站群的公开内容。","mode":"self"}
   ],
   "entryPaths": {
-    "portal":["/m/","/m/en/","/en/","/gunpowder/","/skyblue/","/hanhua/"],
+    "portal":["/m/","/m/en/","/en/","/gunpowder/","/hanhua/"],
     "home":["/m/","/m/en/","/en/","/gunpowder/"],
-    "sky":["/en/","/m/","/m/en/"],
-    "old":["/gunpowder/","/skyblue/"],
+    "old":["/gunpowder/"],
     "tongji":["/privacy.html"]
   }
 }

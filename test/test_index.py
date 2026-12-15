@@ -1,9 +1,34 @@
 import unittest
 
 from scripts.index_sites import candidate, html_doc
+from scripts.visibility import clean_doc
 
 
 class PublicIndexTests(unittest.TestCase):
+    def test_personal_links_and_social_cards(self):
+        html = """<a href="https://sky.hachile.org/">Old identity</a>
+            <a href="https://gallery.hachile.org/">Art</a>
+            <button data-copy="PegasusBluie">Music</button>
+            <a href="https://x.com/GPDdev">Developer</a>"""
+        doc, found = html_doc("https://2.hachile.org/en/", html)
+        self.assertEqual(doc["text"], "Developer")
+        self.assertEqual(found, ["https://x.com/GPDdev"])
+        self.assertEqual(html_doc("https://old.hachile.org/skyblue/", html), (None, []))
+
+    def test_restored_index_and_dev_exception(self):
+        doc = dict(title="Projects", url="https://dev.hachile.org/", path="index.txt",
+                   text="Brony Map\nSkyblue\nOther project",
+                   links=[["Map", "https://bronymap.hachile.org/"], ["Art", "https://gallery.hachile.org/"]])
+        self.assertEqual(clean_doc("home", doc)["text"], "Other project")
+        self.assertEqual(clean_doc("home", doc)["links"], [])
+        self.assertEqual(clean_doc("dev", doc)["text"], "Brony Map\nOther project")
+        self.assertEqual(clean_doc("dev", doc)["links"], doc["links"][:1])
+        doc["text"] = "03 / CLUBS\n04 / MLP\nGroup 123456\n05 / NEWLY ADDED\nNew club"
+        self.assertNotIn("123456", clean_doc("groups", doc)["text"])
+        self.assertIn("New club", clean_doc("groups", doc)["text"])
+        doc["text"] = "MLP is a multilayer perceptron."
+        self.assertEqual(clean_doc("blog", doc)["text"], doc["text"])
+
     def test_published_article_metadata_math_code_and_original_media(self):
         html = """<html><head><title>算法笔记</title>
         <meta property="article:published_time" content="2026-11-01">
@@ -24,7 +49,9 @@ finish()</code></pre><img src="/plot.png" alt="结果图"></article></body></htm
 
     def test_index_scope_and_equivalent_site_urls(self):
         root = "https://old.hachile.org/"
-        self.assertEqual(candidate(root, "http://old.hachile.org/skyblue/#about"), root + "skyblue/")
+        self.assertEqual(candidate(root, "http://old.hachile.org/gunpowder/#about"), root + "gunpowder/")
+        self.assertIsNone(candidate(root, "http://old.hachile.org/skyblue/#about"))
+        self.assertIsNone(candidate("https://bronymap.hachile.org/", "https://bronymap.hachile.org/"))
         for address in ["https://example.com/", root + "auth/callback", root + "p?token=123", root + "a.jpg"]:
             self.assertIsNone(candidate(root, address))
         doc, links = html_doc(root, '<meta name="robots" content="noindex"><p>excluded</p>')

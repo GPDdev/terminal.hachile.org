@@ -18,6 +18,11 @@ from bs4 import BeautifulSoup, Comment
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+if __package__:
+    from .visibility import HIDDEN, clean_doc, hidden, hidden_source, sanitize
+else:
+    from visibility import HIDDEN, clean_doc, hidden, hidden_source, sanitize
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "public/data"
 CONFIG = json.loads((ROOT / "scripts/sources.json").read_text(encoding="utf-8"))
@@ -117,7 +122,7 @@ def registry(previous):
         sites = {s["id"]: {k: s[k] for k in ("id", "name", "url", "description")} for s in previous}
     for item in CONFIG["extraSites"]:
         sites[item["id"]] = {**sites.get(item["id"], {}), **item}
-    return list(sites.values())
+    return [site for key, site in sites.items() if key not in HIDDEN and not hidden_source(site["url"])]
 
 
 def rules_for(client, root):
@@ -134,7 +139,7 @@ def rules_for(client, root):
 
 
 def candidate(root, url):
-    if urlsplit(url).hostname != urlsplit(root).hostname:
+    if hidden_source(url) or urlsplit(url).hostname != urlsplit(root).hostname:
         return None
     parts = urlsplit(url)
     path = unquote(parts.path)
@@ -189,16 +194,20 @@ def clean_text(node):
 
 
 def html_doc(url, html):
+    if hidden_source(url):
+        return None, []
     page = BeautifulSoup(html, "html.parser", from_encoding="utf-8" if isinstance(html, bytes) else None)
     meta = page.find("meta", attrs={"name": re.compile("^robots$", re.I)})
     if meta and re.search(r"\b(noindex|none)\b", meta.get("content", ""), re.I):
         return None, []
     title = page.title.get_text(" ", strip=True) if page.title else urlsplit(url).hostname
-    if site_id(url) == "sky" and "/en/" in urlsplit(url).path:
-        for tag in page.select("[data-en]"):
-            tag.string = tag["data-en"]
     base = web_url(url, page.base.get("href")) if page.base else url
     base = base or url
+    # Remove the whole card (including descriptive text and social icons).
+    ident = site_id(url)
+    for tag in page.select("a[href], area[href], button[data-copy]"):
+        if tag.attrs and hidden(ident, tag.get("href") or tag.get("data-copy") or ""):
+            tag.decompose()
     found = [web_url(base, a.get("href")) for a in page.select("a[href], area[href]")]
     for formula in page.select(".katex"):
         tex = formula.select_one('annotation[encoding="application/x-tex"]')
@@ -240,7 +249,7 @@ def html_doc(url, html):
         text = "\n".join([*meta_lines, "", text]).lstrip("\n")
     doc = dict(path=virtual_path(url), title=title, url=url, text=text,
                links=[[label, address] for address, label in links.items()])
-    return doc, [address for address in found if address]
+    return clean_doc(site_id(url), doc), [address for address in found if address and not hidden_source(address)]
 
 
 def sitemaps(client, root, rules):
@@ -264,7 +273,7 @@ def sitemaps(client, root, rules):
 
 
 def render_special(ident, root, client, rules, put):
-    """Read the actual gallery DOM and the public hash routes of the Guohao gazetteer."""
+    """Read the public hash routes of the Guohao gazetteer."""
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get("TERMINAL_CHROMIUM") or None, headless=True)
@@ -280,34 +289,6 @@ def render_special(ident, root, client, rules, put):
                     request_route.abort()
             page.route("**/*", route)
             page.goto(root, wait_until="domcontentloaded", timeout=25000)
-            if ident == "gallery":
-                page.wait_for_selector("#gallery figure img", state="attached")
-                content = page.content()
-                put(html_doc(root, content)[0])
-                gallery = BeautifulSoup(content, "html.parser")
-                for figure in gallery.select("#gallery figure"):
-                    img = figure.select_one("img[src]")
-                    if not img:
-                        continue
-                    full = figure.select_one("[data-full]")
-                    address = web_url(root, full["data-full"] if full else img["src"])
-                    if not address:
-                        continue
-                    key = virtual_path(address).removesuffix("/index.txt").removeprefix("assets/images/")
-                    caption = figure.get_text(" ", strip=True)
-                    put(dict(path="images/" + key + ".txt", title=img.get("alt") or caption or key,
-                             url=address, text=caption, links=[["原图", address], ["画廊", root]]))
-                return
-            if ident == "bronymap":
-                # Read only the public language module; never request marker or user data.
-                page.evaluate("""async () => {
-                  const {translate} = await import('/i18n.js');
-                  for (const e of document.querySelectorAll('[data-i18n]')) e.textContent = translate('en',e.dataset.i18n);
-                  document.title = translate('en','documentTitle');
-                }""")
-                doc = html_doc(root, page.content())[0]
-                put({**doc, "path":"en/index.txt"})
-                return
             page.wait_for_selector("#app a[href*='entry']", state="attached")
             put(html_doc(root, page.content())[0])
             routes = ["archive", "wild"]
@@ -400,7 +381,8 @@ def collect(site, old_meta, stamp, extra_paths):
                                     continue
                                 original = final + ("#" + article["id"] if article.has_attr("id") else "#projects")
                                 item, _ = html_doc(original, str(article))
-                                put({**item, "path":"projects/" + slug + "/index.txt", "title":name.get_text(" ", strip=True)})
+                                if item:
+                                    put({**item, "path":"projects/" + slug + "/index.txt", "title":name.get_text(" ", strip=True)})
                             if ident == "dev" and projects.select_one("[data-en]"):
                                 for tag in projects.select("[data-en]"):
                                     tag.string = tag["data-en"]
@@ -420,13 +402,13 @@ def collect(site, old_meta, stamp, extra_paths):
                             issues[address] = error_name(exc)
                             if address == root:
                                 break
-                if ident in ("ghc", "gallery", "bronymap") and rules.can_fetch(AGENT, root) and "index.txt" in pages:
+                if ident == "ghc" and rules.can_fetch(AGENT, root) and "index.txt" in pages:
                     render_special(ident, root, client, rules, put)
             except Exception as exc:
                 issues[root] = error_name(exc)
                 if isinstance(exc, requests.HTTPError) and exc.response.status_code in (401, 403):
                     restricted = True
-                if ident in ("ghc", "gallery") and "index.txt" in old_pages:
+                if ident == "ghc" and "index.txt" in old_pages:
                     pages["index.txt"] = old_pages["index.txt"]
     if issues and old_pages and not restricted:
         for path, doc in old_pages.items():
@@ -453,7 +435,7 @@ def incoming_links(sites):
         for doc in read_json(DATA / (site["id"] + ".json"), []):
             for _, address in doc["links"]:
                 ident = site_id(address)
-                if not ident or ident in (site["id"], "www") or ident.endswith("-api"):
+                if not ident or ident in HIDDEN or ident in (site["id"], "www") or ident.endswith("-api"):
                     continue
                 url = candidate(address, address)
                 if url:
@@ -488,7 +470,8 @@ def main():
     if not all(next((s["count"] for s in volumes if s["id"] == ident), 0) for ident in ("home", "blog", "site")):
         sys.exit("缺少主要站点，保留上一次部署。")
     save(DATA / "catalog.json", {"schema":1, "updated":stamp, "sites":sorted(volumes, key=lambda s:s["id"])})
-    print("公开页面", sum(s["count"] for s in volumes), flush=True)
+    sanitize(DATA)
+    print("公开页面", sum(s["count"] for s in read_json(DATA / "catalog.json", {})["sites"]), flush=True)
 
 
 if __name__ == "__main__":
