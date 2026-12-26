@@ -44,6 +44,10 @@ def hidden(site, value):
 def clean_text(site, text):
     # The stored snapshots are plain text. Drop entire sections, including group
     # numbers, not just their headings, when restoring a previous daily index.
+    if site in {"cv", "resume", "research"}:
+        # A cached CV may contain a label and value on separate lines.
+        text = re.sub(r"(?im)^[ \t]*(?:学号|學號|Student[ \t]+ID)[ \t:：]*(?:\r?\n[ \t]*)?"
+                      r"\d{5,16}[ \t]*(?:\r?\n|$)", "", text)
     if site == "groups":
         text = re.sub(r"(?ms)^\d+ / MLP\b.*?(?=^\d+ / [A-Z]|\Z)", "", text)
     elif site == "portal":

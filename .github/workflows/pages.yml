@@ -29,10 +29,9 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: public/data
-          key: terminal-index-v2-${{ github.run_id }}
+          key: terminal-index-v3-${{ github.run_id }}
           restore-keys: |
-            terminal-index-v2-
-            terminal-index-v1-
+            terminal-index-v3-
       - name: Refresh public index
         if: github.event_name != 'push'
         run: |
@@ -48,7 +47,7 @@ jobs:
         if: github.event_name != 'push'
         with:
           path: public/data
-          key: terminal-index-v2-${{ github.run_id }}
+          key: terminal-index-v3-${{ github.run_id }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

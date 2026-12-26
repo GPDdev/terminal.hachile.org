@@ -6,6 +6,15 @@ from scripts.visibility import clean_doc
 
 
 class PublicIndexTests(unittest.TestCase):
+    def test_public_cv_omits_student_numbers(self):
+        for field in ("学号\n1234567", "Student ID\n1234567", "学号：1234567", "Student ID: 1234567"):
+            doc = {"url": "https://cv.hachile.org/", "path": "index.txt",
+                   "title": "CV", "text": f"Profile\n{field}\nSchool", "links": []}
+            clean = clean_doc("cv", doc)
+            self.assertEqual(clean["text"], "Profile\nSchool")
+            self.assertEqual(clean_doc("cv", clean), clean)
+            self.assertEqual(clean_doc("tj", doc)["text"], doc["text"])
+
     def test_folded_directory_never_restores_old_mounts(self):
         cards = "".join(f'<a class="site-link" href="https://{key}.hachile.org/">'
                         f'<span class="site-name">{key}</span><span class="site-description">Info</span></a>'
