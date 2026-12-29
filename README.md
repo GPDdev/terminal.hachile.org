@@ -54,7 +54,7 @@ node --test
 
 终端只展示选定的公开内容。抓取时和恢复部署缓存后都会执行 `scripts/visibility.py` 中的筛选规则，统一处理目录、正文、链接与搜索结果。开发项目可从 `dev/projects` 浏览。
 
-`scripts/index_sites.py` 从 Hachile 站点目录、页面间的公开链接、站点声明的 sitemap 和 `scripts/sources.json` 的补充入口发现内容。每站对应一个 JSON 文件，进入站点时才下载。跨站全文搜索会加载所有站点的索引。
+`scripts/index_sites.py` 从 [Status 的公开站点目录](https://status.hachile.org/#directory)、页面间的公开链接、站点声明的 sitemap 和 `scripts/sources.json` 的补充入口发现内容。Site 作为独立的 [漫游展览](https://site.hachile.org/) 收录。每站对应一个 JSON 文件，进入站点时才下载。跨站全文搜索会加载所有站点的索引。
 
 - 页面正文和项目条目可以直接阅读。国豪野史的专题和事件保留原站路由，博客文章保留原文，期刊保留各语言版本。
 - 日报长图、网页内的音视频及外部资料可通过 `links` 或 `open` 访问。媒体保留在原站。

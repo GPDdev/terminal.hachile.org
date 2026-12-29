@@ -37,7 +37,7 @@ export class FileSystem {
     this.readVolume = readVolume;
     this.loaded = new Map();
     this.docs = new Map([['/README.md', {title:'Hachile Terminal', url:'https://terminal.hachile.org/', text:helpText(), links:[]}]]);
-    this.docs.set('/sites/README.md', {title:'站群索引', url:'https://site.hachile.org/#directory',
+    this.docs.set('/sites/README.md', {title:'站群索引', url:'https://status.hachile.org/#directory',
       text:catalog.sites.map(s => this.status(s)).join('\n'), links:catalog.sites.map(s => [s.name,s.url])});
     this.dirs = new Set(['/', '/sites']);
     for (const site of catalog.sites) {

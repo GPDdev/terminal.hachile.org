@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "public/data"
 CONFIG = json.loads((ROOT / "scripts/sources.json").read_text(encoding="utf-8"))
 AGENT = "HachileTerminal"
-DIRECTORY = "https://site.hachile.org/"
+DIRECTORY = "https://status.hachile.org/"
 BLOCKS = "address article aside blockquote br dd details div dl dt figcaption figure footer h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section summary table tr ul".split()
 SKIP_PATH = re.compile(r"/(?:api|auth|oauth|callback|admin|login|logout|dashboard|cdn-cgi|_astro|pagefind)(?:/|$)|/404(?:\.html|/|$)", re.I)
 
